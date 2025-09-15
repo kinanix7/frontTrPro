@@ -1,0 +1,353 @@
+<app-navigation></app-navigation>
+
+<!-- Success Message -->
+<div *ngIf="showSuccess" class="container-fluid mt-3">
+  <div class="alert alert-success alert-dismissible fade show" role="alert">
+    <i class="bi bi-check-circle-fill me-2"></i>
+    {{ successMessage }}
+    <button type="button" class="btn-close" (click)="dismissSuccessMessage()"></button>
+  </div>
+</div>
+
+<!-- Error Message -->
+<div *ngIf="showError" class="container-fluid mt-3">
+  <div class="alert alert-danger alert-dismissible fade show" role="alert">
+    <i class="bi bi-exclamation-triangle-fill me-2"></i>
+    {{ errorMessage }}
+    <button type="button" class="btn-close" (click)="dismissErrorMessage()"></button>
+  </div>
+</div>
+
+<div class="container-fluid py-4">
+  <div class="row">
+    <div class="col-12">
+      <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1 class="h2 mb-0">
+          <i class="bi bi-person-badge me-2"></i>Referee Management
+        </h1>
+        <div class="d-flex gap-2">
+          <button 
+            type="button" 
+            class="btn btn-outline-secondary"
+            (click)="refreshData()"
+            [disabled]="isLoading"
+            title="Refresh data">
+            <i class="bi" [class.bi-arrow-clockwise]="!isLoading" [class.bi-arrow-repeat]="isLoading" [class.spin]="isLoading"></i>
+            <span class="ms-1">Refresh</span>
+          </button>
+          <button 
+            type="button" 
+            class="btn btn-primary"
+            data-bs-toggle="modal" 
+            data-bs-target="#refereeModal"
+            (click)="openCreateModal()">
+            <i class="bi bi-person-plus me-1"></i>Add Referee
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+  
+  <!-- Search and Filters -->
+  <div class="row mb-4">
+    <div class="col-12">
+      <div class="card">
+        <div class="card-header">
+          <h5 class="mb-0">
+            <i class="bi bi-search me-2"></i>Search & Filters
+          </h5>
+        </div>
+        <div class="card-body">
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label for="searchName" class="form-label">Search by Name</label>
+              <input 
+                type="text" 
+                id="searchName" 
+                class="form-control" 
+                placeholder="Enter referee name"
+                [(ngModel)]="searchTerm"
+                (input)="applyFilters()">
+            </div>
+            <div class="col-md-4">
+              <label for="filterTeam" class="form-label">Filter by Team</label>
+              <select 
+                id="filterTeam" 
+                class="form-select" 
+                [(ngModel)]="selectedTeamFilter"
+                (change)="applyFilters()">
+                <option value="">All Referees</option>
+                <option value="unaffiliated">No Team Affiliation</option>
+                <option *ngFor="let team of availableTeams" [value]="team.id">
+                  {{ team.nom }}
+                </option>
+              </select>
+            </div>
+            <div class="col-md-2 d-flex align-items-end">
+              <button 
+                type="button" 
+                class="btn btn-outline-secondary w-100"
+                (click)="clearFilters()">
+                <i class="bi bi-x-circle me-1"></i>Clear
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  
+  <!-- Referees List -->
+  <div class="row">
+    <div class="col-12">
+      <div class="card">
+        <div class="card-header d-flex justify-content-between align-items-center">
+          <h5 class="mb-0">
+            Referees ({{ filteredReferees.length }})
+          </h5>
+          <div class="d-flex gap-2">
+            <span class="badge bg-success">{{ getAvailableRefereesCount() }} Available</span>
+            <span class="badge bg-info">{{ getAffiliatedRefereesCount() }} Affiliated</span>
+          </div>
+        </div>
+        <div class="card-body">
+          <!-- Loading State -->
+          <div *ngIf="isLoading" class="text-center py-5">
+            <div class="spinner-border" role="status">
+              <span class="visually-hidden">Loading...</span>
+            </div>
+            <p class="mt-2 text-muted">Loading referees...</p>
+          </div>
+          
+          <!-- No Referees -->
+          <div *ngIf="!isLoading && filteredReferees.length === 0" class="text-center py-5 text-muted">
+            <i class="bi bi-person-badge-fill fs-1 d-block mb-3"></i>
+            <h4>No referees found</h4>
+            <p>{{ getNoRefereesMessage() }}</p>
+          </div>
+          
+          <!-- Referees Grid -->
+          <div *ngIf="!isLoading && filteredReferees.length > 0" class="row">
+            <div *ngFor="let referee of filteredReferees" class="col-lg-6 col-xl-4 mb-3">
+              <div class="card referee-card h-100">
+                <div class="card-body">
+                  <div class="d-flex justify-content-between align-items-start mb-3">
+                    <div class="d-flex align-items-center">
+                      <div class="referee-avatar me-3">
+                        <i class="bi bi-person-badge-fill fs-1 text-primary"></i>
+                      </div>
+                      <div>
+                        <h6 class="mb-1 fw-bold">{{ referee.nom }}</h6>
+                        <small class="text-muted">ID: {{ referee.id }}</small>
+                      </div>
+                    </div>
+                    <div class="dropdown">
+                      <button class="btn btn-sm btn-outline-secondary dropdown-toggle" 
+                              data-bs-toggle="dropdown">
+                        <i class="bi bi-three-dots"></i>
+                      </button>
+                      <ul class="dropdown-menu">
+                        <li>
+                          <a class="dropdown-item" href="#" 
+                             data-bs-toggle="modal" 
+                             data-bs-target="#refereeModal"
+                             (click)="openEditModal(referee)">
+                            <i class="bi bi-pencil me-2"></i>Edit Referee
+                          </a>
+                        </li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li>
+                          <a class="dropdown-item text-danger" href="#" 
+                             (click)="deleteReferee(referee)">
+                            <i class="bi bi-trash me-2"></i>Delete Referee
+                          </a>
+                        </li>
+                      </ul>
+                    </div>
+                  </div>
+                  
+                  <!-- Team Affiliation -->
+                  <div class="mb-3">
+                    <label class="form-label small text-muted">Team Affiliation</label>
+                    <div>
+                      <span *ngIf="referee.equipeLiee" class="badge bg-warning">
+                        <i class="bi bi-link me-1"></i>{{ referee.equipeLiee.nom }}
+                      </span>
+                      <span *ngIf="!referee.equipeLiee" class="badge bg-success">
+                        <i class="bi bi-check-circle me-1"></i>Independent
+                      </span>
+                    </div>
+                  </div>
+                  
+                  <!-- Match Stats -->
+                  <div class="mb-3">
+                    <label class="form-label small text-muted">Match History</label>
+                    <div class="row text-center">
+                      <div class="col-6">
+                        <div class="stat-item">
+                          <h6 class="text-primary mb-0">{{ getRefereeMemberMatches(referee) }}</h6>
+                          <small class="text-muted">Matches</small>
+                        </div>
+                      </div>
+                      <div class="col-6">
+                        <div class="stat-item">
+                          <h6 class="text-success mb-0">{{ getRefereeAvailabilityStatus(referee) }}</h6>
+                          <small class="text-muted">Status</small>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  
+                  <!-- Availability Status -->
+                  <div class="availability-status">
+                    <span class="badge w-100" 
+                          [class]="getRefereeStatusBadgeClass(referee)">
+                      <i class="bi me-1" [class]="getRefereeStatusIcon(referee)"></i>
+                      {{ getRefereeStatusText(referee) }}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  
+  <!-- Statistics Cards -->
+  <div class="row mt-4">
+    <div class="col-md-3">
+      <div class="card bg-primary text-white">
+        <div class="card-body">
+          <div class="d-flex justify-content-between">
+            <div>
+              <h6 class="card-title">Total Referees</h6>
+              <h3 class="mb-0">{{ referees.length }}</h3>
+            </div>
+            <div class="align-self-center">
+              <i class="bi bi-person-badge fs-2 opacity-75"></i>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-3">
+      <div class="card bg-success text-white">
+        <div class="card-body">
+          <div class="d-flex justify-content-between">
+            <div>
+              <h6 class="card-title">Available</h6>
+              <h3 class="mb-0">{{ getAvailableRefereesCount() }}</h3>
+            </div>
+            <div class="align-self-center">
+              <i class="bi bi-check-circle fs-2 opacity-75"></i>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-3">
+      <div class="card bg-warning text-white">
+        <div class="card-body">
+          <div class="d-flex justify-content-between">
+            <div>
+              <h6 class="card-title">Affiliated</h6>
+              <h3 class="mb-0">{{ getAffiliatedRefereesCount() }}</h3>
+            </div>
+            <div class="align-self-center">
+              <i class="bi bi-link fs-2 opacity-75"></i>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-3">
+      <div class="card bg-info text-white">
+        <div class="card-body">
+          <div class="d-flex justify-content-between">
+            <div>
+              <h6 class="card-title">Active Matches</h6>
+              <h3 class="mb-0">{{ getActiveMatchesCount() }}</h3>
+            </div>
+            <div class="align-self-center">
+              <i class="bi bi-calendar-event fs-2 opacity-75"></i>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Referee Modal -->
+<div class="modal fade" id="refereeModal" tabindex="-1" #refereeModal>
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">
+          <i class="bi bi-person-badge me-2"></i>{{ isEditMode ? 'Edit Referee' : 'Add New Referee' }}
+        </h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <form (ngSubmit)="saveReferee()" #refereeForm="ngForm">
+        <div class="modal-body">
+          <div class="mb-3">
+            <label for="refereeName" class="form-label">Name *</label>
+            <input 
+              type="text" 
+              class="form-control" 
+              id="refereeName"
+              name="refereeName"
+              [(ngModel)]="currentReferee.nom"
+              required
+              #refereeName="ngModel"
+              [class.is-invalid]="refereeName.invalid && refereeName.touched">
+            <div *ngIf="refereeName.invalid && refereeName.touched" class="invalid-feedback">
+              Referee name is required
+            </div>
+          </div>
+          
+          <div class="mb-3">
+            <label for="affiliatedTeam" class="form-label">Team Affiliation (Optional)</label>
+            <select 
+              class="form-select" 
+              id="affiliatedTeam"
+              name="affiliatedTeam"
+              [(ngModel)]="selectedTeamId">
+              <option [ngValue]="null">No Team Affiliation (Independent)</option>
+              <option *ngFor="let team of availableTeams" [ngValue]="team.id">
+                {{ team.nom }}
+              </option>
+            </select>
+            <div class="form-text">
+              <strong>Important:</strong> Referees affiliated with a team cannot officiate matches involving that team.
+            </div>
+          </div>
+          
+          <div class="alert alert-info">
+            <i class="bi bi-info-circle me-2"></i>
+            <strong>Business Rules:</strong>
+            <ul class="mb-0 mt-2">
+              <li>Referees cannot officiate matches involving their affiliated team</li>
+              <li>Independent referees can officiate any match</li>
+              <li>Each match requires exactly one referee</li>
+            </ul>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+            Cancel
+          </button>
+          <button 
+            type="submit" 
+            class="btn btn-primary"
+            [disabled]="refereeForm.invalid || isSaving">
+            <span *ngIf="isSaving" class="spinner-border spinner-border-sm me-2"></span>
+            {{ isEditMode ? 'Update Referee' : 'Create Referee' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
